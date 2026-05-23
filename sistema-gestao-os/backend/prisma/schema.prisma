@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("operador") // admin, tecnico, operador
+  phone     String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  chamadosTecnico Chamado[] @relation("TecnicoChamados")
+  chamadosCriador Chamado[] @relation("CriadorChamados")
+}
+
+model Cliente {
+  id        Int      @id @default(autoincrement())
+  name      String
+  phone     String   @unique
+  email     String?
+  address   String?
+  cep       String?
+  cpfCnpj   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  chamados Chamado[]
+}
+
+model Chamado {
+  id          Int      @id @default(autoincrement())
+  numero      String   @unique
+  clienteId   Int
+  cliente     Cliente  @relation(fields: [clienteId], references: [id])
+  descricao   String
+  endereco    String
+  cep         String?
+  lat         Float?
+  lng         Float?
+  dataAgendada DateTime?
+  prioridade  String   @default("media") // baixa, media, alta, urgente
+  status      String   @default("aberto") // aberto, agendado, em_andamento, pausado, concluido, cancelado
+  tecnicoId   Int?
+  tecnico     User?    @relation("TecnicoChamados", fields: [tecnicoId], references: [id])
+  criadorId   Int
+  criador     User     @relation("CriadorChamados", fields: [criadorId], references: [id])
+  kmIda       Float    @default(0)
+  kmVolta     Float    @default(0)
+  valorKm     Float    @default(0)
+  valorServico Float   @default(0)
+  fotos       String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  timeline    Timeline[]
+}
+
+model Timeline {
+  id        Int      @id @default(autoincrement())
+  chamadoId Int
+  chamado   Chamado  @relation(fields: [chamadoId], references: [id], onDelete: Cascade)
+  acao      String
+  usuario   String
+  createdAt DateTime @default(now())
+}
+
+model Configuracao {
+  id              Int    @id @default(autoincrement())
+  chave           String @unique
+  valor           String
+  descricao       String?
+}
+
+model BotLog {
+  id        Int      @id @default(autoincrement())
+  phone     String
+  message   String
+  response  String?
+  type      String   @default("received") // received, sent
+  createdAt DateTime @default(now())
+}
